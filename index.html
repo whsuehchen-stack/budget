@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>記帳本</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f5f3f0;font-family:'Noto Sans TC',sans-serif;color:#2a2520;}
+.wrap{max-width:440px;margin:0 auto;padding:20px 16px 120px;}
+
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.top h1{font-size:20px;font-weight:500;}
+
+/* month switcher */
+.month-bar{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:14px;padding:10px 16px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.mbtn{background:none;border:none;font-size:18px;color:#c4bdb4;cursor:pointer;padding:0 4px;line-height:1;}
+.mbtn:hover{color:#2a2520;}
+.mcur{font-family:'DM Mono',monospace;font-size:14px;font-weight:500;color:#2a2520;}
+.mreport{background:none;border:1px solid #c9a84c;color:#c9a84c;border-radius:8px;font-size:11px;padding:4px 10px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;}
+.mreport:hover{background:#c9a84c;color:#fff;}
+
+.sum-cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:18px;}
+.scard{background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.scard-lbl{font-size:10px;color:#b0a89e;margin-bottom:5px;}
+.scard-val{font-family:'DM Mono',monospace;font-size:15px;font-weight:500;}
+.vred{color:#c0544a;}.vgreen{color:#4a9a68;}.vblue{color:#4a7fa8;}
+
+.sec{margin-bottom:18px;}
+.sec-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.sec-title{font-size:11px;color:#b0a89e;letter-spacing:.05em;}
+.sec-btn{background:none;border:none;font-size:11px;color:#c9a84c;cursor:pointer;font-family:'Noto Sans TC',sans-serif;}
+
+.pay-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.pcard{background:#fff;border-radius:14px;padding:13px 14px 11px;box-shadow:0 1px 4px rgba(0,0,0,.05);position:relative;overflow:hidden;}
+.pcard-bar{position:absolute;top:0;left:0;right:0;height:3px;}
+.pcard-name{font-size:11px;color:#9a8f83;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pcard-amt{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:#2a2520;}
+.pcard-sub{font-size:10px;color:#c4bdb4;margin-top:3px;}
+.pcard-sub.warn{color:#c0844a;}.pcard-sub.ok{color:#4a9a68;}
+.pcard-progress{height:3px;background:#eae6e0;position:absolute;bottom:0;left:0;right:0;}
+.pcard-fill{height:100%;transition:width .4s;}
+
+.budget-box{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-bottom:16px;}
+.budget-box-title{font-size:11px;color:#b0a89e;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;}
+.budget-edit-btn{background:none;border:none;font-size:11px;color:#c9a84c;cursor:pointer;font-family:'Noto Sans TC',sans-serif;}
+.brow{margin-bottom:13px;}
+.brow:last-child{margin-bottom:0;}
+.brow-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;}
+.brow-name{font-size:13px;color:#2a2520;}
+.brow-right{font-family:'DM Mono',monospace;font-size:11px;color:#9a8f83;text-align:right;}
+.brow-right .spent{font-size:13px;font-weight:500;}
+.brow-right .spent.over{color:#c0544a;}
+.brow-right .remain{font-size:11px;margin-left:4px;}
+.brow-right .remain.ok{color:#4a9a68;}.brow-right .remain.warn{color:#c0844a;}.brow-right .remain.over{color:#c0544a;}
+.btrack{height:6px;background:#f0ede8;border-radius:3px;overflow:hidden;}
+.bfill{height:100%;border-radius:3px;transition:width .5s;}
+.bpct{font-size:10px;color:#b0a89e;margin-top:3px;font-family:'DM Mono',monospace;}
+.no-budget{font-size:12px;color:#d0c8c0;text-align:center;padding:12px 0;}
+
+.quick{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:14px;}
+.qlbl{font-size:11px;color:#b0a89e;margin-bottom:8px;letter-spacing:.04em;}
+.qrow{display:flex;gap:8px;align-items:center;}
+.qin{flex:1;border:1.5px solid #eae6e0;border-radius:10px;padding:11px 13px;font-family:'Noto Sans TC',sans-serif;font-size:15px;color:#2a2520;outline:none;background:#faf9f7;transition:border-color .15s;min-width:0;}
+.qin:focus{border-color:#c9a84c;}
+.qin::placeholder{color:#c8c0b8;}
+.qadd{background:#2a2520;color:#fff;border:none;border-radius:10px;width:42px;height:42px;font-size:22px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+.qadd:hover{background:#c9a84c;}
+.qprev{margin-top:8px;min-height:18px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.qbadge{background:#f0ede8;border-radius:8px;padding:2px 9px;color:#7a7068;font-size:12px;}
+.qerr{color:#c0544a;font-size:12px;}
+.qhint{font-size:11px;color:#c8c0b8;margin-top:7px;line-height:1.7;}
+.qhint b{color:#a09890;font-weight:500;}
+
+.divider{display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#c4bdb4;font-size:11px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#e8e4de;}
+
+.panel{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:18px;}
+.dots{display:flex;gap:5px;margin-bottom:12px;}
+.dot{height:3px;flex:1;border-radius:2px;background:#eae6e0;transition:background .3s;}
+.dot.on{background:#2a2520;}.dot.done{background:#c9a84c;}
+.bc{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-height:20px;margin-bottom:10px;}
+.bci{font-size:11px;color:#7a7068;background:#f0ede8;padding:2px 9px;border-radius:10px;}
+.bcs{font-size:10px;color:#c4bdb4;}
+.slbl{font-size:11px;color:#b0a89e;margin-bottom:10px;letter-spacing:.04em;}
+.back{font-size:12px;color:#c4bdb4;cursor:pointer;display:inline-block;margin-bottom:8px;}
+.back:hover{color:#9a8f83;}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.tbtn{border:2px solid #eae6e0;background:#faf9f7;border-radius:12px;padding:11px 4px;cursor:pointer;text-align:center;transition:all .12s;}
+.tbtn:active{transform:scale(.96);}
+.tico{font-size:19px;display:block;margin-bottom:3px;}
+.tname{font-size:11px;color:#5a5048;}
+.chips{display:flex;flex-wrap:wrap;gap:7px;}
+.chip{border:1.5px solid #eae6e0;background:#faf9f7;border-radius:20px;padding:7px 14px;font-size:13px;cursor:pointer;transition:all .12s;color:#5a5048;}
+.chip:active{transform:scale(.95);}
+
+.adisp{font-family:'DM Mono',monospace;font-size:36px;font-weight:500;color:#2a2520;text-align:center;padding:6px 0 10px;display:flex;align-items:center;justify-content:center;gap:3px;}
+.csym{font-size:15px;color:#b0a89e;align-self:flex-start;margin-top:6px;}
+.caret{width:2px;height:32px;background:#c9a84c;border-radius:1px;animation:bl 1s step-end infinite;}
+@keyframes bl{50%{opacity:0;}}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.nb{background:#f5f3f0;border:none;border-radius:10px;padding:13px;font-size:17px;color:#2a2520;cursor:pointer;transition:background .1s;}
+.nb:active{background:#eae6e0;}
+.nb.z2{grid-column:span 2;}.nb.del{background:#eae6e0;font-size:15px;}
+.or-div{display:flex;align-items:center;gap:8px;margin:10px 0 8px;color:#c4bdb4;font-size:11px;}
+.or-div::before,.or-div::after{content:'';flex:1;height:1px;background:#eae6e0;}
+.txtin{width:100%;border:1.5px solid #eae6e0;border-radius:10px;padding:10px 13px;font-family:'Noto Sans TC',sans-serif;font-size:14px;color:#2a2520;outline:none;background:#faf9f7;transition:border-color .15s;margin-bottom:10px;}
+.txtin:focus{border-color:#c9a84c;}
+.txtin::placeholder{color:#c4bdb4;}
+.notein{width:100%;border:1.5px solid #eae6e0;border-radius:10px;padding:11px 13px;font-family:'Noto Sans TC',sans-serif;font-size:14px;color:#2a2520;outline:none;background:#faf9f7;transition:border-color .15s;margin-bottom:12px;}
+.notein:focus{border-color:#c9a84c;}
+.notein::placeholder{color:#c4bdb4;}
+.pprow{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;}
+.ppchip{border:1.5px solid #eae6e0;background:#faf9f7;border-radius:20px;padding:7px 13px;font-size:12px;cursor:pointer;transition:all .12s;color:#5a5048;display:flex;align-items:center;gap:5px;}
+.ppchip:active{transform:scale(.95);}
+.ppchip.sel{border-color:#2a2520;background:#2a2520;color:#fff;}
+.ppchip .ppdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.savebtn{width:100%;background:#2a2520;border:none;border-radius:12px;padding:14px;font-size:14px;color:#fff;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:500;transition:background .15s;}
+.savebtn:hover{background:#c9a84c;color:#2a2520;}
+.savebtn:disabled{background:#eae6e0;color:#c4bdb4;cursor:default;}
+
+.cbox{background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.05);margin-bottom:16px;}
+.ctitle{font-size:11px;color:#b0a89e;margin-bottom:10px;}
+.cinner{position:relative;height:160px;}
+
+.rbox{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.rhead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f5f3f0;}
+.rhtitle{font-size:11px;color:#b0a89e;}
+.clrbtn{background:none;border:none;font-size:11px;color:#d0c8c0;cursor:pointer;}
+.clrbtn:hover{color:#c0544a;}
+.ri{display:flex;align-items:center;gap:11px;padding:11px 16px;border-bottom:1px solid #faf8f5;animation:si .18s ease;}
+@keyframes si{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ri:last-child{border-bottom:none;}
+.rico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.ri-支出{background:#fdecea;}.ri-收入{background:#eef6f1;}.ri-儲蓄{background:#eaf2f8;}.ri-投資{background:#f0eafa;}.ri-訂閱{background:#fef9ec;}
+.rinfo{flex:1;min-width:0;}
+.rdesc{font-size:13px;color:#2a2520;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rmeta{font-size:10px;color:#c4bdb4;margin-top:2px;display:flex;align-items:center;gap:5px;}
+.rdot{display:inline-block;width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.ramt{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;flex-shrink:0;}
+.ra-支出{color:#c0544a;}.ra-收入{color:#4a9a68;}.ra-儲蓄{color:#4a7fa8;}.ra-投資{color:#8a6ab8;}.ra-訂閱{color:#b08030;}
+.rdel{background:none;border:none;color:#e0d8d0;cursor:pointer;font-size:14px;padding:4px;}
+.rdel:hover{color:#c0544a;}
+.empty{text-align:center;padding:28px;font-size:13px;color:#d0c8c0;}
+
+/* modals */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:flex;align-items:flex-end;justify-content:center;animation:fdi .15s ease;}
+@keyframes fdi{from{opacity:0}to{opacity:1}}
+.mbox{background:#fff;border-radius:20px 20px 0 0;padding:22px 20px 40px;width:100%;max-width:440px;animation:slu .2s ease;max-height:90vh;overflow-y:auto;}
+@keyframes slu{from{transform:translateY(40px)}to{transform:translateY(0)}}
+.mbox h3{font-size:15px;font-weight:500;margin-bottom:4px;}
+.mbox .msub{font-size:12px;color:#b0a89e;margin-bottom:16px;}
+.mclose{float:right;background:none;border:none;font-size:20px;color:#c4bdb4;cursor:pointer;margin-top:-3px;}
+.mclose:hover{color:#9a8f83;}
+.srow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f5f3f0;}
+.srow:last-of-type{border-bottom:none;}
+.srow-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.srow-name{flex:1;font-size:13px;color:#2a2520;}
+.srow-tag{font-size:10px;color:#b0a89e;background:#f0ede8;padding:2px 7px;border-radius:6px;}
+.srow-in{border:1.5px solid #eae6e0;border-radius:8px;padding:7px 10px;font-family:'DM Mono',monospace;font-size:13px;color:#2a2520;outline:none;width:110px;background:#faf9f7;text-align:right;}
+.srow-in:focus{border-color:#c9a84c;}
+.msavebtn{width:100%;margin-top:16px;background:#2a2520;border:none;border-radius:12px;padding:13px;font-size:14px;color:#fff;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:500;}
+.msavebtn:hover{background:#c9a84c;color:#2a2520;}
+.mtabs{display:flex;margin-bottom:16px;border-bottom:2px solid #f0ede8;}
+.mtab{flex:1;padding:9px;font-size:13px;background:none;border:none;cursor:pointer;color:#9a8f83;font-family:'Noto Sans TC',sans-serif;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;}
+.mtab.on{color:#2a2520;border-bottom-color:#2a2520;font-weight:500;}
+
+.pm-chips{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px;}
+.pmchip{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid #eae6e0;border-radius:12px;cursor:pointer;transition:all .12s;background:#faf9f7;}
+.pmchip:hover{border-color:#c9a84c;}
+.pmchip-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.pmchip-name{font-size:13px;color:#2a2520;flex:1;}
+.pmchip-type{font-size:10px;color:#b0a89e;}
+.pm-skip{width:100%;background:#f5f3f0;border:none;border-radius:12px;padding:12px;font-size:13px;color:#9a8f83;cursor:pointer;font-family:'Noto Sans TC',sans-serif;}
+
+/* AI chat */
+.ai-box{background:#fff;border-radius:18px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);margin-bottom:14px;}
+.ai-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+.ai-title{font-size:13px;font-weight:500;color:#2a2520;}
+.ai-sub{font-size:11px;color:#b0a89e;}
+.ai-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.ai-msg{padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.6;max-width:90%;}
+.ai-msg-bot{background:#f0ede8;color:#2a2520;align-self:flex-start;border-radius:4px 12px 12px 12px;}
+.ai-msg-user{background:#2a2520;color:#fff;align-self:flex-end;border-radius:12px 4px 12px 12px;}
+.ai-msg-entries{background:#eef6f1;border:1px solid #c8e8d4;border-radius:12px;padding:12px;font-size:12px;color:#2a6040;}
+.ai-msg-entries .ae-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.06);}
+.ai-msg-entries .ae-row:last-child{border-bottom:none;}
+.ai-msg-entries .ae-name{flex:1;color:#2a2520;}
+.ai-msg-entries .ae-amt{font-family:"DM Mono",monospace;font-weight:500;color:#c0544a;margin:0 8px;}
+.ai-msg-entries .ae-add{background:#2a2520;color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:11px;cursor:pointer;}
+.ai-msg-entries .ae-add:hover{background:#c9a84c;}
+.ai-msg-entries .ae-add.done{background:#4a9a68;cursor:default;}
+.ai-loading{display:flex;gap:4px;align-items:center;padding:10px 13px;}
+.ai-loading span{width:6px;height:6px;border-radius:50%;background:#c4bdb4;animation:aibl .8s ease infinite;}
+.ai-loading span:nth-child(2){animation-delay:.15s;}
+.ai-loading span:nth-child(3){animation-delay:.3s;}
+@keyframes aibl{0%,80%,100%{transform:scale(.6);opacity:.5}40%{transform:scale(1);opacity:1;}}
+.ai-input-row{display:flex;gap:8px;}
+.ai-input{flex:1;border:1.5px solid #eae6e0;border-radius:10px;padding:10px 13px;font-family:"Noto Sans TC",sans-serif;font-size:14px;color:#2a2520;outline:none;background:#faf9f7;transition:border-color .15s;min-width:0;}
+.ai-input:focus{border-color:#c9a84c;}
+.ai-input::placeholder{color:#c8c0b8;}
+.ai-send{background:#2a2520;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:13px;cursor:pointer;font-family:"Noto Sans TC",sans-serif;transition:background .15s;white-space:nowrap;}
+.ai-send:hover{background:#c9a84c;}
+.ai-send:disabled{background:#eae6e0;color:#c4bdb4;cursor:default;}
+.divider-sm{height:14px;}
+/* report modal */
+.report-content{background:#faf9f7;border-radius:12px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.9;color:#3a3028;white-space:pre-wrap;font-family:'DM Mono',monospace;}
+.report-copy{width:100%;background:#2a2520;border:none;border-radius:12px;padding:13px;font-size:14px;color:#fff;cursor:pointer;font-family:'Noto Sans TC',sans-serif;font-weight:500;}
+.report-copy:hover{background:#c9a84c;color:#2a2520;}
+.report-section{margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>記帳本</h1></div>
+
+  <!-- month switcher -->
+  <div class="month-bar">
+    <button class="mbtn" onclick="changeMonth(-1)">‹</button>
+    <div class="mcur" id="mcur">— 年 — 月</div>
+    <button class="mbtn" onclick="changeMonth(1)" id="nextMonthBtn">›</button>
+    <button class="mreport" onclick="openReport()">📋 月報告</button>
+  </div>
+
+  <div class="sum-cards">
+    <div class="scard"><div class="scard-lbl">支出</div><div class="scard-val vred" id="sExp">0</div></div>
+    <div class="scard"><div class="scard-lbl">收入</div><div class="scard-val vgreen" id="sInc">0</div></div>
+    <div class="scard"><div class="scard-lbl">結餘</div><div class="scard-val vblue" id="sBal">0</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">信用卡可用額度</div><button class="sec-btn" onclick="openSettings('cards')">⚙ 設定</button></div>
+    <div class="pay-grid" id="cardGrid"></div>
+  </div>
+  <div class="sec">
+    <div class="sec-hd"><div class="sec-title">帳戶餘額</div><button class="sec-btn" onclick="openSettings('accounts')">⚙ 設定</button></div>
+    <div class="pay-grid" id="acctGrid"></div>
+  </div>
+
+  <div class="budget-box">
+    <div class="budget-box-title"><span>📊 分類預算</span><button class="budget-edit-btn" onclick="openSettings('budgetCat')">⚙ 設定</button></div>
+    <div id="budgetCatRows"><div class="no-budget">尚未設定分類預算</div></div>
+  </div>
+  <div class="budget-box">
+    <div class="budget-box-title"><span>💳 支付方式預算</span><button class="budget-edit-btn" onclick="openSettings('budgetPay')">⚙ 設定</button></div>
+    <div id="budgetPayRows"><div class="no-budget">尚未設定各卡預算</div></div>
+  </div>
+
+  <!-- Claude AI chat -->
+  <div class="ai-box">
+    <div class="ai-hd">
+      <span class="ai-title">✦ 問 Claude</span>
+      <span class="ai-sub">複雜帳目讓我幫你算</span>
+    </div>
+    <div class="ai-msgs" id="aiMsgs">
+      <div class="ai-msg ai-msg-bot">嗨！告訴我任何帳目，例如「買了 iPhone 32400 分 12 期」或「今天吃飯跟買咖啡共花了 850」，我幫你拆解後直接存進去 🙂</div>
+    </div>
+    <div class="ai-input-row">
+      <input class="ai-input" id="aiInput" placeholder="說說你今天花了什麼…" autocomplete="off"/>
+      <button class="ai-send" id="aiSend" onclick="sendToAI()">送出</button>
+    </div>
+  </div>
+
+  <div class="quick">
+    <div class="qlbl">快速記帳</div>
+    <div class="qrow">
+      <input class="qin" id="qin" placeholder="晚餐100、薪水52000、Netflix390…" autocomplete="off"/>
+      <button class="qadd" onclick="quickAdd()">+</button>
+    </div>
+    <div class="qprev" id="qprev"></div>
+    <div class="qhint">按 <b>Enter</b> 或 <b>+</b> 記帳，接著選支付方式</div>
+  </div>
+
+  <div class="divider">或用選單記帳</div>
+
+  <div class="panel">
+    <div class="dots" id="dots"></div>
+    <div class="bc" id="bc"></div>
+    <div id="s0">
+      <div class="slbl">這筆是？</div>
+      <div class="tgrid">
+        <button class="tbtn" onclick="pickType('支出','🛍')"><span class="tico">🛍</span><span class="tname">支出</span></button>
+        <button class="tbtn" onclick="pickType('收入','💰')"><span class="tico">💰</span><span class="tname">收入</span></button>
+        <button class="tbtn" onclick="pickType('儲蓄','🏦')"><span class="tico">🏦</span><span class="tname">儲蓄</span></button>
+        <button class="tbtn" onclick="pickType('投資','📈')"><span class="tico">📈</span><span class="tname">投資</span></button>
+        <button class="tbtn" onclick="pickType('訂閱','🔔')"><span class="tico">🔔</span><span class="tname">訂閱</span></button>
+      </div>
+    </div>
+    <div id="s1" style="display:none;"><span class="back" onclick="goStep(0)">← 返回</span><div class="slbl">分類是？</div><div class="chips" id="catChips"></div></div>
+    <div id="s2" style="display:none;"><span class="back" onclick="goStep(1)">← 返回</span><div class="slbl">細項是？</div><div class="chips" id="subChips"></div></div>
+    <div id="s3" style="display:none;">
+      <span class="back" onclick="goStep(2)">← 返回</span>
+      <div class="slbl">金額是？</div>
+      <div class="adisp"><span class="csym">NT$</span><span id="aval">0</span><span class="caret"></span></div>
+      <div class="numpad">
+        <button class="nb" onclick="np('1')">1</button><button class="nb" onclick="np('2')">2</button><button class="nb" onclick="np('3')">3</button>
+        <button class="nb" onclick="np('4')">4</button><button class="nb" onclick="np('5')">5</button><button class="nb" onclick="np('6')">6</button>
+        <button class="nb" onclick="np('7')">7</button><button class="nb" onclick="np('8')">8</button><button class="nb" onclick="np('9')">9</button>
+        <button class="nb z2" onclick="np('0')">0</button><button class="nb del" onclick="nd()">⌫</button>
+      </div>
+      <div class="or-div">或直接輸入</div>
+      <input class="txtin" id="amtTxt" type="number" placeholder="輸入金額" oninput="syncTxt()"/>
+      <input class="notein" id="noteIn" placeholder="備註（可略）"/>
+      <div class="slbl">支付方式</div>
+      <div class="pprow" id="guidedPay"></div>
+      <button class="savebtn" id="savebtn" onclick="guidedSave()" disabled>✓ 完成記帳</button>
+    </div>
+  </div>
+
+  <div class="cbox" id="cbox" style="display:none;">
+    <div class="ctitle">支出分類</div>
+    <div class="cinner"><canvas id="pie"></canvas></div>
+  </div>
+
+  <div class="rbox">
+    <div class="rhead">
+      <div class="rhtitle">明細記錄</div>
+      <button class="clrbtn" onclick="clearMonth()">清除本月</button>
+    </div>
+    <div id="rlist"><div class="empty">還沒有記錄，記第一筆吧！</div></div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="mbg" id="settingsModal" style="display:none;" onclick="if(event.target===this)closeSettings()">
+  <div class="mbox">
+    <button class="mclose" onclick="closeSettings()">×</button>
+    <h3 id="settingsTitle">設定</h3>
+    <div class="msub" id="settingsSub"></div>
+    <div id="settingsTabs" class="mtabs" style="display:none;">
+      <button class="mtab" onclick="switchSettingsTab('budgetCat')">依分類</button>
+      <button class="mtab" onclick="switchSettingsTab('budgetPay')">依支付方式</button>
+    </div>
+    <div id="settingsRows"></div>
+    <button class="msavebtn" onclick="saveSettings()">儲存</button>
+  </div>
+</div>
+
+<!-- Pay select -->
+<div class="mbg" id="payModal" style="display:none;" onclick="if(event.target===this)closePay(null)">
+  <div class="mbox">
+    <button class="mclose" onclick="closePay(null)">×</button>
+    <h3>用哪個付款？</h3>
+    <div class="msub">選完會自動更新卡片額度與帳戶餘額</div>
+    <div class="pm-chips" id="pmChips"></div>
+    <button class="pm-skip" onclick="closePay(null)">略過，不指定</button>
+  </div>
+</div>
+
+<!-- Report -->
+<div class="mbg" id="reportModal" style="display:none;" onclick="if(event.target===this)closeReport()">
+  <div class="mbox">
+    <button class="mclose" onclick="closeReport()">×</button>
+    <h3 id="reportTitle">月報告</h3>
+    <div class="msub">複製後可貼到記事本或傳給 Claude 分析</div>
+    <div class="report-content" id="reportContent"></div>
+    <button class="report-copy" onclick="copyReport()">複製報告</button>
+  </div>
+</div>
+
+<script>
+const PAYMENTS=[
+  {id:'taishin',name:'台新玫瑰卡',  short:'台新',color:'#e8003d',type:'card'},
+  {id:'line',   name:'LINEPAY卡',   short:'LINE',color:'#00b900',type:'card'},
+  {id:'cathay', name:'國泰CUBE卡',  short:'CUBE',color:'#003087',type:'card'},
+  {id:'ctbc',   name:'中信帳戶',    short:'中信',color:'#c8102e',type:'account'},
+  {id:'kgi',    name:'凱基薪資帳戶',short:'凱基',color:'#e85c00',type:'account'},
+  {id:'cash',   name:'現金',        short:'現金',color:'#8a7a5a',type:'account'},
+];
+const BUDGET_CATS=['餐飲','購物','交通','娛樂','醫療','住家','訂閱','其他'];
+const TREE={
+  支出:{餐飲:['早餐','午餐','晚餐','下午茶','宵夜','飲料','聚餐'],購物:['衣服','褲子','鞋子','包包','生活用品','藥物','保養品','3C','其他'],交通:['捷運','公車','計程車/Uber','油費','停車費','高鐵/火車','機票'],娛樂:['電影','KTV','遊戲','演唱會/展覽','書/漫畫','其他'],醫療:['看診','藥局','健檢','其他'],住家:['房租','水電費','網路/電話','修繕','其他'],其他:['雜支','禮物','捐款','其他']},
+  收入:{薪資:['正職薪水','兼職','獎金','年終'],其他收入:['Freelance','紅包','其他']},
+  儲蓄:{定存:['活存','一般定存'],備用金:['緊急備用金','短期目標']},
+  投資:{股票:['台股','美股','港股'],基金:['ETF','共同基金'],其他:['加密貨幣','其他']},
+  訂閱:{影音:['Netflix','Disney+','YouTube Premium','Apple TV+','其他'],音樂:['Spotify','Apple Music','KKBOX','其他'],AI工具:['Claude','ChatGPT','Midjourney','其他'],雲端:['Google One','iCloud','Dropbox','其他'],軟體:['Adobe','Microsoft 365','其他']},
+};
+const NLP_TYPE={收入:['薪水','薪資','收入','獎金','紅包','freelance','接案','賺','兼職'],儲蓄:['存款','存錢','存了','儲蓄','定存','備用金'],投資:['投資','買股','etf','基金','定期定額'],訂閱:['訂閱','netflix','spotify','youtube','apple','google','claude','chatgpt','會員','月費']};
+const NLP_CAT={餐飲:['早餐','午餐','晚餐','宵夜','咖啡','飲料','便當','麵','飯','餐','吃','喝','食','燒烤','火鍋','手搖','下午茶','聚餐'],交通:['捷運','公車','計程車','taxi','uber','油','加油','停車','高鐵','火車','機票'],購物:['買','衣服','褲子','鞋','包','3c','電腦','手機','超市','網購','蝦皮','生活用品','保養','藥'],娛樂:['電影','遊戲','ktv','演唱會','展覽','書','漫畫'],醫療:['看診','藥局','醫院','診所','健檢'],住家:['房租','水電','瓦斯','網路','修繕']};
+const ICONS={支出:'🛍',收入:'💰',儲蓄:'🏦',投資:'📈',訂閱:'🔔'};
+const COLS=['#c9a84c','#c0544a','#4a9a68','#4a7fa8','#8a6ab8','#d4956a','#6ab8a8','#b0a84c'];
+
+let entries=JSON.parse(localStorage.getItem('kz9-e')||'[]');
+let settings=JSON.parse(localStorage.getItem('kz9-s')||'{}');
+let cur={type:'',icon:'',cat:'',sub:'',amt:'0',pay:''};
+let pendingId=null, pChart=null, curSettingsMode='', curSettingsTab='budgetCat';
+
+// ── Month navigation ──
+const realNow=new Date();
+let viewYear=realNow.getFullYear(), viewMonth=realNow.getMonth()+1; // 1-based
+
+function changeMonth(d){
+  viewMonth+=d;
+  if(viewMonth>12){viewMonth=1;viewYear++;}
+  if(viewMonth<1){viewMonth=12;viewYear--;}
+  // disable next if future
+  const isCurrentOrFuture=(viewYear>realNow.getFullYear())||(viewYear===realNow.getFullYear()&&viewMonth>=realNow.getMonth()+1);
+  document.getElementById('nextMonthBtn').style.opacity=isCurrentOrFuture&&viewMonth===realNow.getMonth()+1&&viewYear===realNow.getFullYear()?'0.3':'1';
+  goStep(0); render();
+}
+
+function monthKey(y,m){return `${y}-${String(m).padStart(2,'0')}`;}
+function entryMonthKey(e){
+  // date stored as "M/D" – use entry id timestamp for year
+  if(e.ym) return e.ym; // new format
+  // legacy: guess year from id
+  const d=new Date(e.id);
+  return monthKey(d.getFullYear(), d.getMonth()+1);
+}
+function viewMonthKey(){return monthKey(viewYear,viewMonth);}
+function viewEntries(){return entries.filter(e=>entryMonthKey(e)===viewMonthKey());}
+
+function save_e(){localStorage.setItem('kz9-e',JSON.stringify(entries));}
+function save_s(){localStorage.setItem('kz9-s',JSON.stringify(settings));}
+function fmt(n){return n>=10000?(n/10000).toFixed(1)+'萬':n.toLocaleString();}
+
+// update header
+function updateHeader(){
+  document.getElementById('mcur').textContent=`${viewYear} 年 ${viewMonth} 月`;
+  const isCurrent=viewYear===realNow.getFullYear()&&viewMonth===realNow.getMonth()+1;
+  document.getElementById('nextMonthBtn').style.opacity=isCurrent?'0.3':'1';
+}
+
+// ── NLP ──
+function parseNL(txt){
+  txt=txt.trim();
+  const m=txt.match(/(\d+(?:\.\d+)?)/);if(!m)return null;
+  const amount=parseFloat(m[1]);const t=txt.toLowerCase();
+  let type='支出',icon='🛍',cat='其他';
+  for(const[tp,kws]of Object.entries(NLP_TYPE)){if(kws.some(k=>t.includes(k))){type=tp;icon=ICONS[tp];break;}}
+  if(type==='支出'){for(const[c,kws]of Object.entries(NLP_CAT)){if(kws.some(k=>t.includes(k))){cat=c;break;}}}
+  else cat=type;
+  const desc=txt.replace(/\d+(?:\.\d+)?/g,'').replace(/[元塊圓]/g,'').trim()||cat;
+  return{type,icon,cat,sub:'',amount,desc};
+}
+document.getElementById('qin').addEventListener('input',function(){
+  const p=parseNL(this.value),el=document.getElementById('qprev');
+  if(!this.value.trim()){el.innerHTML='';return;}
+  if(!p){el.innerHTML='<span class="qerr">找不到金額</span>';return;}
+  el.innerHTML=`<span class="qbadge">${p.icon} ${p.type}</span><span class="qbadge">${p.cat}</span><span class="qbadge">NT$${p.amount.toLocaleString()}</span>`;
+});
+document.getElementById('qin').addEventListener('keydown',e=>{if(e.key==='Enter')quickAdd();});
+function quickAdd(){
+  const inp=document.getElementById('qin'),p=parseNL(inp.value);
+  if(!p){document.getElementById('qprev').innerHTML='<span class="qerr">請包含金額，例如：午餐120</span>';return;}
+  const id=Date.now();
+  const now2=new Date();
+  entries.unshift({id,type:p.type,icon:p.icon,cat:p.cat,sub:p.sub,amt:p.amount,note:p.desc,pay:'',
+    date:`${now2.getMonth()+1}/${now2.getDate()}`,ym:monthKey(now2.getFullYear(),now2.getMonth()+1)});
+  save_e();inp.value='';document.getElementById('qprev').innerHTML='';
+  openPayModal(id);
+}
+
+// ── Pay modal ──
+function openPayModal(id){
+  pendingId=id;
+  document.getElementById('pmChips').innerHTML=PAYMENTS.map(p=>`
+    <div class="pmchip" onclick="closePay('${p.id}')">
+      <div class="pmchip-dot" style="background:${p.color}"></div>
+      <div class="pmchip-name">${p.name}</div>
+      <div class="pmchip-type">${p.type==='card'?'信用卡':'帳戶'}</div>
+    </div>`).join('');
+  document.getElementById('payModal').style.display='flex';
+}
+function closePay(payId){
+  if(payId&&pendingId){const e=entries.find(x=>x.id===pendingId);if(e)e.pay=payId;save_e();}
+  pendingId=null;document.getElementById('payModal').style.display='none';render();
+}
+
+// ── Settings ──
+function openSettings(mode){
+  curSettingsMode=mode;
+  const tabs=document.getElementById('settingsTabs');
+  if(mode==='cards'){
+    document.getElementById('settingsTitle').textContent='信用卡額度設定';
+    document.getElementById('settingsSub').textContent='設定後顯示本月可用額度';
+    tabs.style.display='none';renderSettingsRows('cards');
+  }else if(mode==='accounts'){
+    document.getElementById('settingsTitle').textContent='帳戶餘額設定';
+    document.getElementById('settingsSub').textContent='輸入目前帳戶餘額，記帳後自動增減';
+    tabs.style.display='none';renderSettingsRows('accounts');
+  }else{
+    document.getElementById('settingsTitle').textContent='預算設定';
+    document.getElementById('settingsSub').textContent='設定每月預算，即時追蹤使用進度';
+    tabs.style.display='flex';
+    tabs.querySelectorAll('.mtab').forEach((t,i)=>t.className='mtab'+(i===(mode==='budgetCat'?0:1)?' on':''));
+    curSettingsTab=mode;renderSettingsRows(mode);
+  }
+  document.getElementById('settingsModal').style.display='flex';
+}
+function switchSettingsTab(tab){curSettingsTab=tab;curSettingsMode=tab;document.querySelectorAll('.mtab').forEach((t,i)=>t.className='mtab'+(i===(tab==='budgetCat'?0:1)?' on':''));renderSettingsRows(tab);}
+function renderSettingsRows(mode){
+  const el=document.getElementById('settingsRows');el.innerHTML='';
+  if(mode==='cards'){
+    PAYMENTS.filter(p=>p.type==='card').forEach(p=>{
+      const v=(settings[p.id]||{}).limit||0;
+      el.innerHTML+=`<div class="srow"><div class="srow-dot" style="background:${p.color}"></div><div class="srow-name">${p.name}</div><span class="srow-tag">信用額度</span><input class="srow-in" id="si-${p.id}" type="number" value="${v||''}" placeholder="0"/></div>`;
+    });
+  }else if(mode==='accounts'){
+    PAYMENTS.filter(p=>p.type==='account').forEach(p=>{
+      const v=(settings[p.id]||{}).balance||0;
+      el.innerHTML+=`<div class="srow"><div class="srow-dot" style="background:${p.color}"></div><div class="srow-name">${p.name}</div><span class="srow-tag">目前餘額</span><input class="srow-in" id="si-${p.id}" type="number" value="${v||''}" placeholder="0"/></div>`;
+    });
+  }else if(mode==='budgetCat'){
+    const bc=settings.budgetCat||{};
+    BUDGET_CATS.forEach(c=>el.innerHTML+=`<div class="srow"><div class="srow-name">${c}</div><span class="srow-tag">月預算</span><input class="srow-in" id="bc-${c}" type="number" value="${bc[c]||''}" placeholder="不設定"/></div>`);
+  }else if(mode==='budgetPay'){
+    const bp=settings.budgetPay||{};
+    PAYMENTS.forEach(p=>el.innerHTML+=`<div class="srow"><div class="srow-dot" style="background:${p.color}"></div><div class="srow-name">${p.name}</div><span class="srow-tag">月預算</span><input class="srow-in" id="bp-${p.id}" type="number" value="${bp[p.id]||''}" placeholder="不設定"/></div>`);
+  }
+}
+function saveSettings(){
+  const mode=curSettingsMode;
+  if(mode==='cards'){PAYMENTS.filter(p=>p.type==='card').forEach(p=>{if(!settings[p.id])settings[p.id]={};settings[p.id].limit=parseFloat(document.getElementById('si-'+p.id).value)||0;});}
+  else if(mode==='accounts'){PAYMENTS.filter(p=>p.type==='account').forEach(p=>{if(!settings[p.id])settings[p.id]={};settings[p.id].balance=parseFloat(document.getElementById('si-'+p.id).value)||0;});}
+  else if(mode==='budgetCat'){if(!settings.budgetCat)settings.budgetCat={};BUDGET_CATS.forEach(c=>{const v=parseFloat(document.getElementById('bc-'+c).value)||0;if(v>0)settings.budgetCat[c]=v;else delete settings.budgetCat[c];});}
+  else if(mode==='budgetPay'){if(!settings.budgetPay)settings.budgetPay={};PAYMENTS.forEach(p=>{const v=parseFloat(document.getElementById('bp-'+p.id).value)||0;if(v>0)settings.budgetPay[p.id]=v;else delete settings.budgetPay[p.id];});}
+  save_s();closeSettings();render();
+}
+function closeSettings(){document.getElementById('settingsModal').style.display='none';}
+
+// ── Guided ──
+function goStep(n){
+  [0,1,2,3].forEach(i=>document.getElementById('s'+i).style.display=i===n?'block':'none');
+  document.getElementById('dots').innerHTML=[0,1,2,3].map(i=>`<div class="dot ${i<n?'done':i===n?'on':''}"></div>`).join('');
+  const p=[];if(n>0&&cur.type)p.push(cur.icon+' '+cur.type);if(n>1&&cur.cat)p.push(cur.cat);if(n>2&&cur.sub)p.push(cur.sub);
+  document.getElementById('bc').innerHTML=p.map((x,i)=>`<span class="bci">${x}</span>${i<p.length-1?'<span class="bcs">›</span>':''}`).join('');
+}
+function mk(tag,cls,txt){const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e;}
+function pickType(t,ic){
+  cur={type:t,icon:ic,cat:'',sub:'',amt:'0',pay:''};goStep(1);
+  const el=document.getElementById('catChips');el.innerHTML='';
+  Object.keys(TREE[t]||{}).forEach(c=>{const b=mk('button','chip',c);b.onclick=()=>{cur.cat=c;cur.sub='';goStep(2);renderSubs();};el.appendChild(b);});
+}
+function renderSubs(){
+  const el=document.getElementById('subChips');el.innerHTML='';
+  ((TREE[cur.type]||{})[cur.cat]||[]).forEach(s=>{const b=mk('button','chip',s);b.onclick=()=>{cur.sub=s;goStep(3);resetAmt();};el.appendChild(b);});
+}
+function resetAmt(){
+  cur.amt='0';cur.pay='';
+  document.getElementById('amtTxt').value='';document.getElementById('aval').textContent='0';
+  document.getElementById('noteIn').value='';document.getElementById('savebtn').disabled=true;
+  const el=document.getElementById('guidedPay');el.innerHTML='';
+  PAYMENTS.forEach(p=>{
+    const b=document.createElement('button');b.className='ppchip';
+    b.innerHTML=`<span class="ppdot" style="background:${p.color}"></span>${p.name}`;
+    b.onclick=()=>{document.querySelectorAll('.ppchip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');cur.pay=p.id;};
+    el.appendChild(b);
+  });
+}
+function np(n){cur.amt=cur.amt==='0'?n:cur.amt.length<8?cur.amt+n:cur.amt;syncDisp();}
+function nd(){cur.amt=cur.amt.slice(0,-1)||'0';syncDisp();}
+function syncDisp(){const v=parseInt(cur.amt||'0');document.getElementById('aval').textContent=v.toLocaleString();document.getElementById('amtTxt').value=v>0?v:'';document.getElementById('savebtn').disabled=v<=0;}
+function syncTxt(){const v=parseInt(document.getElementById('amtTxt').value)||0;cur.amt=v>0?String(v):'0';document.getElementById('aval').textContent=v>0?v.toLocaleString():'0';document.getElementById('savebtn').disabled=v<=0;}
+function guidedSave(){
+  const v=parseInt(cur.amt);if(v<=0)return;
+  const now2=new Date();
+  entries.unshift({id:Date.now(),type:cur.type,icon:cur.icon,cat:cur.cat,sub:cur.sub,amt:v,
+    note:document.getElementById('noteIn').value.trim(),pay:cur.pay,
+    date:`${now2.getMonth()+1}/${now2.getDate()}`,ym:monthKey(now2.getFullYear(),now2.getMonth()+1)});
+  save_e();cur={type:'',icon:'',cat:'',sub:'',amt:'0',pay:''};
+// ── Claude AI Chat ──
+let aiHistory = [];
+
+function addMsg(text, cls) {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + cls;
+  div.textContent = text;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  return div;
+}
+
+function addLoading() {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-loading';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  return div;
+}
+
+function addEntryCards(entries_list) {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai-msg-entries';
+  const now2 = new Date();
+  const dateStr = `${now2.getMonth()+1}/${now2.getDate()}`;
+  const ymStr = monthKey(now2.getFullYear(), now2.getMonth()+1);
+
+  div.innerHTML = entries_list.map((e, i) => `
+    <div class="ae-row">
+      <span class="ae-name">${e.icon} ${e.desc}</span>
+      <span class="ae-amt">NT$${e.amt.toLocaleString()}</span>
+      <button class="ae-add" id="ae-btn-${i}" onclick="addAIEntry(${i}, this, ${JSON.stringify(e).replace(/"/g,'&quot;')}, '${dateStr}', '${ymStr}')">+ 加入</button>
+    </div>`).join('');
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function addAIEntry(i, btn, e, dateStr, ymStr) {
+  if (btn.classList.contains('done')) return;
+  const id = Date.now() + i;
+  entries.unshift({
+    id, type: e.type, icon: e.icon, cat: e.cat, sub: e.sub || '',
+    amt: e.amt, note: e.desc, pay: '', date: dateStr, ym: ymStr
+  });
+  save_e(); render();
+  btn.textContent = '✓ 已加';
+  btn.classList.add('done');
+  openPayModal(id);
+}
+
+async function sendToAI() {
+  const inp = document.getElementById('aiInput');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('aiSend');
+  btn.disabled = true;
+  inp.value = '';
+  addMsg(text, 'ai-msg-user');
+  const loading = addLoading();
+
+  // Build system context
+  const systemPrompt = `你是一個記帳助理，幫用戶把自然語言的消費描述解析成結構化的記帳項目。
+
+用戶的支付方式：台新玫瑰卡、LINEPAY卡、國泰CUBE卡、中信帳戶、凱基薪資帳戶、現金。
+
+分類選項：餐飲、購物、交通、娛樂、醫療、住家、訂閱、其他。
+類型選項：支出、收入、儲蓄、投資、訂閱。
+圖示對應：支出=🛍、收入=💰、儲蓄=🏦、投資=📈、訂閱=🔔。
+
+請將用戶描述解析為 JSON 格式，只回傳 JSON，不要其他文字：
+{
+  "reply": "簡短回應說明你怎麼處理",
+  "entries": [
+    {"type":"支出","icon":"🛍","cat":"餐飲","sub":"午餐","amt":120,"desc":"午餐"}
+  ]
+}
+
+規則：
+- 如果是分期付款，計算每期金額，entries 裡放每期金額，desc 說明是第幾期
+- 如果有多筆，entries 放多個
+- 金額一律是數字不含符號
+- 如果描述不清楚或不是消費，reply 說明並 entries 回空陣列`;
+
+  aiHistory.push({role: 'user', content: text});
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: aiHistory
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    loading.remove();
+
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      addMsg('解析失敗，請再試一次', 'ai-msg-bot');
+      btn.disabled = false;
+      return;
+    }
+
+    aiHistory.push({role: 'assistant', content: raw});
+    addMsg(parsed.reply || '好的！', 'ai-msg-bot');
+    if (parsed.entries && parsed.entries.length > 0) {
+      addEntryCards(parsed.entries);
+    }
+  } catch(e) {
+    loading.remove();
+    addMsg('連線失敗，請檢查網路', 'ai-msg-bot');
+  }
+  btn.disabled = false;
+}
+
+document.getElementById('aiInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendToAI();
+});
+
+goStep(0);render();
+}
+
+// ── Report ──
+function openReport(){
+  const ve=viewEntries();
+  const ym=`${viewYear} 年 ${viewMonth} 月`;
+  document.getElementById('reportTitle').textContent=`${ym} 財務報告`;
+
+  const exp=ve.filter(e=>e.type==='支出'||e.type==='訂閱').reduce((s,e)=>s+e.amt,0);
+  const inc=ve.filter(e=>e.type==='收入').reduce((s,e)=>s+e.amt,0);
+  const sav=ve.filter(e=>e.type==='儲蓄'||e.type==='投資').reduce((s,e)=>s+e.amt,0);
+  const bal=inc-exp-sav;
+  const savRate=inc>0?Math.round(sav/inc*100):0;
+
+  // category breakdown
+  const catMap={};
+  ve.filter(e=>e.type==='支出'||e.type==='訂閱').forEach(e=>{catMap[e.cat]=(catMap[e.cat]||0)+e.amt;});
+  const catLines=Object.entries(catMap).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`  ${k}：NT$${v.toLocaleString()}`).join('\n');
+
+  // payment breakdown
+  const payMap2={};
+  const pm={};PAYMENTS.forEach(p=>pm[p.id]=p);
+  ve.filter(e=>e.pay).forEach(e=>{const n=pm[e.pay]?.name||e.pay;payMap2[n]=(payMap2[n]||0)+e.amt;});
+  const payLines=Object.entries(payMap2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`  ${k}：NT$${v.toLocaleString()}`).join('\n')||'  （無指定支付方式）';
+
+  // budget check
+  const bc=settings.budgetCat||{};
+  const budgetLines=Object.entries(bc).map(([cat,budget])=>{
+    const spent=catMap[cat]||0;const pct=Math.round(spent/budget*100);
+    const status=spent>budget?'⚠ 超支':pct>=80?'△ 快到了':'✓ 正常';
+    return `  ${cat}：${status} ${pct}%（${spent.toLocaleString()} / ${budget.toLocaleString()}）`;
+  }).join('\n')||'  （未設定預算）';
+
+  // top 5 expenses
+  const top5=ve.filter(e=>e.type==='支出'||e.type==='訂閱').sort((a,b)=>b.amt-a.amt).slice(0,5)
+    .map(e=>`  ${e.date} ${e.note||e.sub||e.cat}：NT$${e.amt.toLocaleString()}`).join('\n')||'  （無）';
+
+  const report=
+`━━━━━━━━━━━━━━━━━━━
+${ym} 財務報告
+━━━━━━━━━━━━━━━━━━━
+
+【總覽】
+  收入：NT$${inc.toLocaleString()}
+  支出：NT$${exp.toLocaleString()}
+  儲蓄/投資：NT$${sav.toLocaleString()}
+  結餘：NT$${bal.toLocaleString()}
+  儲蓄率：${savRate}%
+
+【支出分類】
+${catLines||'  （無支出記錄）'}
+
+【支付方式】
+${payLines}
+
+【預算執行】
+${budgetLines}
+
+【本月前五大支出】
+${top5}
+
+━━━━━━━━━━━━━━━━━━━
+共 ${ve.length} 筆記錄`;
+
+  document.getElementById('reportContent').textContent=report;
+  document.getElementById('reportModal').style.display='flex';
+}
+function closeReport(){document.getElementById('reportModal').style.display='none';}
+function copyReport(){
+  navigator.clipboard.writeText(document.getElementById('reportContent').textContent)
+    .then(()=>{document.querySelector('.report-copy').textContent='✓ 已複製！';setTimeout(()=>document.querySelector('.report-copy').textContent='複製報告',2000);})
+    .catch(()=>alert('請手動長按選取複製'));
+}
+
+// ── Calculations ──
+function calcPayStats(es){
+  const s={};PAYMENTS.forEach(p=>{s[p.id]={spent:0,received:0};});
+  es.forEach(e=>{if(!e.pay||!s[e.pay])return;if(e.type==='收入')s[e.pay].received+=e.amt;else s[e.pay].spent+=e.amt;});
+  return s;
+}
+function calcCatSpent(es){
+  const m={};es.filter(e=>e.type==='支出'||e.type==='訂閱').forEach(e=>{m[e.cat]=(m[e.cat]||0)+e.amt;});return m;
+}
+function renderBudgetBar(name,spent,budget,color){
+  const pct=budget>0?Math.min(Math.round(spent/budget*100),100):0;
+  const remain=budget-spent,over=spent>budget,warn=pct>=80&&!over;
+  const barColor=over?'#c0544a':warn?'#c0844a':(color||'#c9a84c');
+  const rc=over?'over':warn?'warn':'ok';
+  return `<div class="brow">
+    <div class="brow-top">
+      <div class="brow-name">${name}</div>
+      <div class="brow-right">
+        <span class="spent${over?' over':''}">${over?'⚠ ':''}NT$${fmt(spent)}</span>
+        ${budget>0?`<span class="remain ${rc}"> / 剩 NT$${fmt(Math.abs(remain))}${over?' 超支':''}</span>`:''}
+      </div>
+    </div>
+    ${budget>0?`<div class="btrack"><div class="bfill" style="width:${pct}%;background:${barColor}"></div></div><div class="bpct">${pct}% 已使用　預算 NT$${fmt(budget)}</div>`
+    :`<div class="btrack"><div class="bfill" style="width:100%;background:#eae6e0"></div></div><div class="bpct">未設定預算</div>`}
+  </div>`;
+}
+
+// ── Render ──
+function render(){
+  updateHeader();
+  const ve=viewEntries();
+  const exp=ve.filter(e=>e.type==='支出'||e.type==='訂閱').reduce((s,e)=>s+e.amt,0);
+  const inc=ve.filter(e=>e.type==='收入').reduce((s,e)=>s+e.amt,0);
+  const sav=ve.filter(e=>e.type==='儲蓄'||e.type==='投資').reduce((s,e)=>s+e.amt,0);
+  const bal=inc-exp-sav;
+  document.getElementById('sExp').textContent=fmt(exp);
+  document.getElementById('sInc').textContent=fmt(inc);
+  document.getElementById('sBal').textContent=(bal<0?'-':'')+fmt(Math.abs(bal));
+  document.getElementById('sBal').className='scard-val '+(bal>=0?'vblue':'vred');
+
+  // use ALL entries for account stats (cumulative), but view month for cards
+  const allStats=calcPayStats(entries);
+  const viewStats=calcPayStats(ve);
+
+  // Cards (view month spending)
+  const cg=document.getElementById('cardGrid');cg.innerHTML='';
+  PAYMENTS.filter(p=>p.type==='card').forEach(p=>{
+    const s=settings[p.id]||{},limit=s.limit||0,spent=viewStats[p.id].spent;
+    const avail=limit-spent,pct=limit>0?Math.min(spent/limit*100,100):0,warn=pct>80;
+    cg.innerHTML+=`<div class="pcard">
+      <div class="pcard-bar" style="background:${p.color}"></div>
+      <div class="pcard-name">${p.name}</div>
+      <div class="pcard-amt">NT$${fmt(limit>0?avail:spent)}</div>
+      <div class="pcard-sub ${warn?'warn':'ok'}">${limit>0?(warn?`⚠ 已用${Math.round(pct)}%`:`可用 / ${fmt(limit)}`):(`本月 ${spent>0?'NT$'+fmt(spent):'－'}`)}</div>
+      ${limit>0?`<div class="pcard-progress"><div class="pcard-fill" style="width:${pct}%;background:${warn?'#c0544a':p.color}"></div></div>`:''}
+    </div>`;
+  });
+
+  // Accounts (cumulative)
+  const ag=document.getElementById('acctGrid');ag.innerHTML='';
+  PAYMENTS.filter(p=>p.type==='account').forEach(p=>{
+    const s=settings[p.id]||{},init=s.balance||0,spent=allStats[p.id].spent,recv=allStats[p.id].received;
+    const cur2=init-spent+recv;
+    ag.innerHTML+=`<div class="pcard">
+      <div class="pcard-bar" style="background:${p.color}"></div>
+      <div class="pcard-name">${p.name}</div>
+      <div class="pcard-amt ${cur2<0?'vred':''}">NT$${cur2<0?'-':''}${fmt(Math.abs(cur2))}</div>
+      <div class="pcard-sub">${init>0?'初始 NT$'+fmt(init):'尚未設定'}</div>
+    </div>`;
+  });
+
+  // Budget by category (view month)
+  const catSpent=calcCatSpent(ve);
+  const bc=settings.budgetCat||{};
+  const bcEl=document.getElementById('budgetCatRows');
+  const activeCats=new Set([...Object.keys(bc),...Object.keys(catSpent)]);
+  bcEl.innerHTML=activeCats.size===0?'<div class="no-budget">尚未設定分類預算</div>':[...activeCats].map(c=>renderBudgetBar(c,catSpent[c]||0,bc[c]||0,'#c9a84c')).join('');
+
+  // Budget by payment (view month)
+  const bp=settings.budgetPay||{};
+  const bpEl=document.getElementById('budgetPayRows');
+  const activePays=PAYMENTS.filter(p=>bp[p.id]||viewStats[p.id].spent>0);
+  bpEl.innerHTML=activePays.length===0?'<div class="no-budget">尚未設定各卡預算</div>':activePays.map(p=>renderBudgetBar(p.name,viewStats[p.id].spent,bp[p.id]||0,p.color)).join('');
+
+  // Records
+  const rl=document.getElementById('rlist');
+  const payMap={};PAYMENTS.forEach(p=>payMap[p.id]=p);
+  rl.innerHTML=!ve.length?'<div class="empty">這個月還沒有記錄</div>'
+    :ve.map(e=>{const pm=e.pay?payMap[e.pay]:null;
+      return `<div class="ri">
+        <div class="rico ri-${e.type}">${e.icon}</div>
+        <div class="rinfo">
+          <div class="rdesc">${e.note||e.sub||e.cat}</div>
+          <div class="rmeta"><span>${e.date}・${e.cat}${e.sub?' › '+e.sub:''}</span>${pm?`<span class="rdot" style="background:${pm.color}"></span><span>${pm.short}</span>`:''}</div>
+        </div>
+        <div class="ramt ra-${e.type}">${e.type==='收入'?'+':''}NT$${e.amt.toLocaleString()}</div>
+        <button class="rdel" onclick="delEntry(${e.id})">×</button>
+      </div>`;}).join('');
+
+  // Chart
+  const expE=ve.filter(e=>e.type==='支出'||e.type==='訂閱');
+  const cb=document.getElementById('cbox');
+  if(!expE.length){cb.style.display='none';}
+  else{
+    cb.style.display='block';
+    const m={};expE.forEach(e=>{const k=e.sub||e.cat;m[k]=(m[k]||0)+e.amt;});
+    if(pChart)pChart.destroy();
+    pChart=new Chart(document.getElementById('pie').getContext('2d'),{
+      type:'doughnut',data:{labels:Object.keys(m),datasets:[{data:Object.values(m),backgroundColor:COLS,borderWidth:0,hoverOffset:4}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'right',labels:{font:{family:'Noto Sans TC',size:11},color:'#7a7068',boxWidth:10,padding:10}},tooltip:{callbacks:{label:c=>` NT$${c.parsed.toLocaleString()}`}}}}
+    });
+  }
+}
+
+function delEntry(id){entries=entries.filter(e=>e.id!==id);save_e();render();}
+function clearMonth(){
+  const ve=viewEntries();if(!ve.length)return;
+  if(confirm(`確定清除 ${viewYear}/${viewMonth} 的所有記錄？`)){
+    const vmk=viewMonthKey();entries=entries.filter(e=>entryMonthKey(e)!==vmk);save_e();render();
+  }
+}
+
+
+// ── Claude AI Chat ──
+let aiHistory = [];
+
+function addMsg(text, cls) {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ' + cls;
+  div.textContent = text;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  return div;
+}
+
+function addLoading() {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-loading';
+  div.innerHTML = '<span></span><span></span><span></span>';
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  return div;
+}
+
+function addEntryCards(entries_list) {
+  const el = document.getElementById('aiMsgs');
+  const div = document.createElement('div');
+  div.className = 'ai-msg ai-msg-entries';
+  const now2 = new Date();
+  const dateStr = `${now2.getMonth()+1}/${now2.getDate()}`;
+  const ymStr = monthKey(now2.getFullYear(), now2.getMonth()+1);
+
+  div.innerHTML = entries_list.map((e, i) => `
+    <div class="ae-row">
+      <span class="ae-name">${e.icon} ${e.desc}</span>
+      <span class="ae-amt">NT$${e.amt.toLocaleString()}</span>
+      <button class="ae-add" id="ae-btn-${i}" onclick="addAIEntry(${i}, this, ${JSON.stringify(e).replace(/"/g,'&quot;')}, '${dateStr}', '${ymStr}')">+ 加入</button>
+    </div>`).join('');
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function addAIEntry(i, btn, e, dateStr, ymStr) {
+  if (btn.classList.contains('done')) return;
+  const id = Date.now() + i;
+  entries.unshift({
+    id, type: e.type, icon: e.icon, cat: e.cat, sub: e.sub || '',
+    amt: e.amt, note: e.desc, pay: '', date: dateStr, ym: ymStr
+  });
+  save_e(); render();
+  btn.textContent = '✓ 已加';
+  btn.classList.add('done');
+  openPayModal(id);
+}
+
+async function sendToAI() {
+  const inp = document.getElementById('aiInput');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('aiSend');
+  btn.disabled = true;
+  inp.value = '';
+  addMsg(text, 'ai-msg-user');
+  const loading = addLoading();
+
+  // Build system context
+  const systemPrompt = `你是一個記帳助理，幫用戶把自然語言的消費描述解析成結構化的記帳項目。
+
+用戶的支付方式：台新玫瑰卡、LINEPAY卡、國泰CUBE卡、中信帳戶、凱基薪資帳戶、現金。
+
+分類選項：餐飲、購物、交通、娛樂、醫療、住家、訂閱、其他。
+類型選項：支出、收入、儲蓄、投資、訂閱。
+圖示對應：支出=🛍、收入=💰、儲蓄=🏦、投資=📈、訂閱=🔔。
+
+請將用戶描述解析為 JSON 格式，只回傳 JSON，不要其他文字：
+{
+  "reply": "簡短回應說明你怎麼處理",
+  "entries": [
+    {"type":"支出","icon":"🛍","cat":"餐飲","sub":"午餐","amt":120,"desc":"午餐"}
+  ]
+}
+
+規則：
+- 如果是分期付款，計算每期金額，entries 裡放每期金額，desc 說明是第幾期
+- 如果有多筆，entries 放多個
+- 金額一律是數字不含符號
+- 如果描述不清楚或不是消費，reply 說明並 entries 回空陣列`;
+
+  aiHistory.push({role: 'user', content: text});
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: aiHistory
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    loading.remove();
+
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g,'').trim();
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      addMsg('解析失敗，請再試一次', 'ai-msg-bot');
+      btn.disabled = false;
+      return;
+    }
+
+    aiHistory.push({role: 'assistant', content: raw});
+    addMsg(parsed.reply || '好的！', 'ai-msg-bot');
+    if (parsed.entries && parsed.entries.length > 0) {
+      addEntryCards(parsed.entries);
+    }
+  } catch(e) {
+    loading.remove();
+    addMsg('連線失敗，請檢查網路', 'ai-msg-bot');
+  }
+  btn.disabled = false;
+}
+
+document.getElementById('aiInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') sendToAI();
+});
+
+goStep(0);render();
+</script>
+</body>
+</html>
